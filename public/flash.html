@@ -29,10 +29,6 @@
     #drop-zone {
       max-width: 680px; margin: 30px auto; padding: 40px 20px;
       border: 2px dashed #3f3f46; border-radius: 12px; background: #18181b;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    #drop-zone.dragover {
-      border-color: #3b82f6; background: #1e293b;
     }
     #player-box {
       width: 100vw; height: calc(100vh - 120px);
@@ -46,7 +42,7 @@
 <body>
 
   <div class="top-nav">
-    <a class="btn back" href="index.html">← Back to Proxy</a>
+    <a class="btn back" href="/">← Back to Proxy</a>
     <button class="btn isaac" onclick="playIsaac()">🩸 Play Binding of Isaac: Wrath of the Lamb</button>
     <label class="btn upload">
       📂 Select .SWF File
@@ -54,14 +50,11 @@
     </label>
   </div>
 
-  <!-- Drag & Drop Welcome Screen -->
   <div id="drop-zone">
     <h2 style="margin-top:0;">⚡ Flash Emulator (Ruffle)</h2>
     <p style="color:#a1a1aa;">Click <strong>Play Binding of Isaac: Wrath of the Lamb</strong> above to start immediately, or select/drop any <code>.swf</code> file from your device.</p>
-    <p style="font-size:12px; color:#71717a;">Runs directly in your browser on iPad & Mac.</p>
   </div>
 
-  <!-- Game Container -->
   <div id="player-box"></div>
 
   <script>
@@ -85,34 +78,45 @@
         </iframe>`;
     }
 
-    function loadSwfUrl(url) {
+    async function loadSwfFile(file) {
+      if (!window.RufflePlayer || !window.RufflePlayer.newest) {
+        alert("Ruffle is still loading—wait 2 seconds and try again!");
+        return;
+      }
       dropZone.style.display = "none";
       playerBox.style.display = "flex";
-      playerBox.innerHTML = "";
-      const ruffle = window.RufflePlayer.newest();
-      const player = ruffle.createPlayer();
-      playerBox.appendChild(player);
-      player.load(url);
+      playerBox.innerHTML = "<p style='color:#a1a1aa;'>Loading game into Ruffle...</p>";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        playerBox.innerHTML = "";
+        const ruffle = window.RufflePlayer.newest();
+        const player = ruffle.createPlayer();
+        playerBox.appendChild(player);
+        await player.load({ data: buffer });
+      } catch (err) {
+        playerBox.innerHTML = "<p style='color:#f87171;'>Error loading SWF: " + err.message + "</p>";
+      }
     }
 
     function handleFileSelect(event) {
       const file = event.target.files[0];
-      if (file) loadSwfUrl(URL.createObjectURL(file));
+      if (file) loadSwfFile(file);
     }
 
     dropZone.addEventListener("dragover", (e) => {
       e.preventDefault();
-      dropZone.classList.add("dragover");
+      dropZone.style.borderColor = "#3b82f6";
     });
     dropZone.addEventListener("dragleave", () => {
-      dropZone.classList.remove("dragover");
+      dropZone.style.borderColor = "#3f3f46";
     });
     dropZone.addEventListener("drop", (e) => {
       e.preventDefault();
-      dropZone.classList.remove("dragover");
+      dropZone.style.borderColor = "#3f3f46";
       const file = e.dataTransfer.files[0];
       if (file && file.name.toLowerCase().endsWith(".swf")) {
-        loadSwfUrl(URL.createObjectURL(file));
+        loadSwfFile(file);
       } else {
         alert("Please drop a valid .swf Flash file!");
       }
@@ -122,3 +126,4 @@
   <script src="cloak.js"></script>
 </body>
 </html>
+
