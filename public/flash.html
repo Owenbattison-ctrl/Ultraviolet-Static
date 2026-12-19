@@ -72,9 +72,11 @@
     const dropZone = document.getElementById("drop-zone");
     const playerBox = document.getElementById("player-box");
 
-    // Full paths preserved cleanly
-    const cdn1 = "https://unpkg.com" + "@ruffle-rs/ruffle";
-    const cdn2 = "https://jsdelivr.net" + "npm/@ruffle-rs/ruffle";
+    // Build URLs safely so slashes never get stripped
+    const SLASH = String.fromCharCode(47);
+    const HTTPS = "https:" + SLASH + SLASH;
+    const cdn1 = HTTPS + "unpkg.com" + SLASH + "@ruffle-rs" + SLASH + "ruffle";
+    const cdn2 = HTTPS + "cdn.jsdelivr.net" + SLASH + "npm" + SLASH + "@ruffle-rs" + SLASH + "ruffle";
 
     function loadRuffleEngine(url, fallback) {
       const s = document.createElement("script");
@@ -106,7 +108,7 @@
     function playIsaac() {
       dropZone.style.display = "none";
       playerBox.style.display = "flex";
-      const embedUrl = "https://archive.org" + "embed/the-binding-of-isaac-wrath-of-the-lamb";
+      const embedUrl = HTTPS + "archive.org" + SLASH + "embed" + SLASH + "the-binding-of-isaac-wrath-of-the-lamb";
       playerBox.innerHTML = `<iframe class="game-frame" src="${embedUrl}" allowfullscreen></iframe>`;
     }
 
