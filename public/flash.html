@@ -72,17 +72,27 @@
     const dropZone = document.getElementById("drop-zone");
     const playerBox = document.getElementById("player-box");
 
-    // Load Ruffle with automatic fallback CDN
-    function loadRuffleEngine(cdnUrl, fallbackUrl) {
+    // Full paths preserved cleanly
+    const cdn1 = "https://unpkg.com" + "@ruffle-rs/ruffle";
+    const cdn2 = "https://jsdelivr.net" + "npm/@ruffle-rs/ruffle";
+
+    function loadRuffleEngine(url, fallback) {
       const s = document.createElement("script");
-      s.src = cdnUrl;
+      s.src = url;
       s.onload = () => {
-        statusBadge.textContent = "✅ Ruffle Ready";
-        statusBadge.style.color = "#4ade80";
+        if (window.RufflePlayer && window.RufflePlayer.newest) {
+          statusBadge.textContent = "✅ Ruffle Ready";
+          statusBadge.style.color = "#4ade80";
+        } else if (fallback) {
+          loadRuffleEngine(fallback, null);
+        } else {
+          statusBadge.textContent = "❌ Ruffle Failed to Init";
+          statusBadge.style.color = "#f87171";
+        }
       };
       s.onerror = () => {
-        if (fallbackUrl) {
-          loadRuffleEngine(fallbackUrl, null);
+        if (fallback) {
+          loadRuffleEngine(fallback, null);
         } else {
           statusBadge.textContent = "❌ Ruffle Blocked by Network";
           statusBadge.style.color = "#f87171";
@@ -91,24 +101,18 @@
       document.head.appendChild(s);
     }
 
-    loadRuffleEngine(
-      "https://unpkg.com",
-      "https://jsdelivr.net"
-    );
+    loadRuffleEngine(cdn1, cdn2);
 
     function playIsaac() {
       dropZone.style.display = "none";
       playerBox.style.display = "flex";
-      playerBox.innerHTML = `
-        <iframe class="game-frame"
-          src="https://archive.org"
-          allowfullscreen>
-        </iframe>`;
+      const embedUrl = "https://archive.org" + "embed/the-binding-of-isaac-wrath-of-the-lamb";
+      playerBox.innerHTML = `<iframe class="game-frame" src="${embedUrl}" allowfullscreen></iframe>`;
     }
 
     async function loadSwfFile(file) {
       if (!window.RufflePlayer || !window.RufflePlayer.newest) {
-        alert("Ruffle hasn't finished loading yet—check the status badge in the top bar!");
+        alert("Ruffle is still loading—wait a second for the green checkmark!");
         return;
       }
       dropZone.style.display = "none";
