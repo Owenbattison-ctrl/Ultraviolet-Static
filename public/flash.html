@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flash Emulator</title>
-  <script src="https://unpkg.com"></script>
   <style>
     body {
       margin: 0; background: #0f0f12; color: #f4f4f5;
@@ -25,7 +24,10 @@
     .btn.upload { background: #059669; }
     .btn.upload:hover { background: #047857; }
     .btn.back { background: #3f3f46; }
-
+    #ruffle-status {
+      font-size: 12px; padding: 5px 10px; border-radius: 6px;
+      background: #27272a; color: #facc15;
+    }
     #drop-zone {
       max-width: 680px; margin: 30px auto; padding: 40px 20px;
       border: 2px dashed #3f3f46; border-radius: 12px; background: #18181b;
@@ -48,6 +50,7 @@
       📂 Select .SWF File
       <input type="file" accept=".swf" onchange="handleFileSelect(event)" style="display:none;" />
     </label>
+    <span id="ruffle-status">⏳ Loading Ruffle...</span>
   </div>
 
   <div id="drop-zone">
@@ -65,8 +68,33 @@
       virtualGamepad: "on"
     };
 
+    const statusBadge = document.getElementById("ruffle-status");
     const dropZone = document.getElementById("drop-zone");
     const playerBox = document.getElementById("player-box");
+
+    // Load Ruffle with automatic fallback CDN
+    function loadRuffleEngine(cdnUrl, fallbackUrl) {
+      const s = document.createElement("script");
+      s.src = cdnUrl;
+      s.onload = () => {
+        statusBadge.textContent = "✅ Ruffle Ready";
+        statusBadge.style.color = "#4ade80";
+      };
+      s.onerror = () => {
+        if (fallbackUrl) {
+          loadRuffleEngine(fallbackUrl, null);
+        } else {
+          statusBadge.textContent = "❌ Ruffle Blocked by Network";
+          statusBadge.style.color = "#f87171";
+        }
+      };
+      document.head.appendChild(s);
+    }
+
+    loadRuffleEngine(
+      "https://unpkg.com",
+      "https://jsdelivr.net"
+    );
 
     function playIsaac() {
       dropZone.style.display = "none";
@@ -80,7 +108,7 @@
 
     async function loadSwfFile(file) {
       if (!window.RufflePlayer || !window.RufflePlayer.newest) {
-        alert("Ruffle is still loading—wait 2 seconds and try again!");
+        alert("Ruffle hasn't finished loading yet—check the status badge in the top bar!");
         return;
       }
       dropZone.style.display = "none";
@@ -126,4 +154,3 @@
   <script src="cloak.js"></script>
 </body>
 </html>
-
