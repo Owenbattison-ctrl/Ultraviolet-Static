@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flash Emulator</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    body {
+      margin: 0; background: #0f0f12; color: #f4f4f5;
+      font-family: system-ui, sans-serif; text-align: center;
+    }
+    .top-nav {
+      padding: 12px 16px; background: #18181b; border-bottom: 1px solid #27272a;
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center;
+    }
+    .btn {
+      padding: 9px 15px; font-size: 14px; font-weight: 600; cursor: pointer;
+      background: #2563eb; color: white; border: none; border-radius: 6px;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn.isaac { background: #dc2626; }
+    .btn.isaac:hover { background: #b91c1c; }
+    .btn.upload { background: #059669; }
+    .btn.upload:hover { background: #047857; }
+    .btn.back { background: #3f3f46; }
+
+    #drop-zone {
+      max-width: 680px; margin: 30px auto; padding: 40px 20px;
+      border: 2px dashed #3f3f46; border-radius: 12px; background: #18181b;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    #drop-zone.dragover {
+      border-color: #3b82f6; background: #1e293b;
+    }
+    #player-box {
+      width: 100vw; height: calc(100vh - 120px);
+      display: none; justify-content: center; align-items: center;
+    }
+    ruffle-player, iframe.game-frame {
+      width: 100%; height: 100%; max-width: 1000px; max-height: 750px; border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-nav">
+    <a class="btn back" href="index.html">← Back to Proxy</a>
+    <button class="btn isaac" onclick="playIsaac()">🩸 Play Binding of Isaac: Wrath of the Lamb</button>
+    <label class="btn upload">
+      📂 Select .SWF File
+      <input type="file" accept=".swf" onchange="handleFileSelect(event)" style="display:none;" />
+    </label>
+  </div>
+
+  <!-- Drag & Drop Welcome Screen -->
+  <div id="drop-zone">
+    <h2 style="margin-top:0;">⚡ Flash Emulator (Ruffle)</h2>
+    <p style="color:#a1a1aa;">Click <strong>Play Binding of Isaac: Wrath of the Lamb</strong> above to start immediately, or select/drop any <code>.swf</code> file from your device.</p>
+    <p style="font-size:12px; color:#71717a;">Runs directly in your browser on iPad & Mac.</p>
+  </div>
+
+  <!-- Game Container -->
+  <div id="player-box"></div>
+
+  <script>
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      autoplay: "on",
+      unmuteOverlay: "visible",
+      virtualGamepad: "on"
+    };
+
+    const dropZone = document.getElementById("drop-zone");
+    const playerBox = document.getElementById("player-box");
+
+    function playIsaac() {
+      dropZone.style.display = "none";
+      playerBox.style.display = "flex";
+      playerBox.innerHTML = `
+        <iframe class="game-frame"
+          src="https://archive.org"
+          allowfullscreen>
+        </iframe>`;
+    }
+
+    function loadSwfUrl(url) {
+      dropZone.style.display = "none";
+      playerBox.style.display = "flex";
+      playerBox.innerHTML = "";
+      const ruffle = window.RufflePlayer.newest();
+      const player = ruffle.createPlayer();
+      playerBox.appendChild(player);
+      player.load(url);
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) loadSwfUrl(URL.createObjectURL(file));
+    }
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file && file.name.toLowerCase().endsWith(".swf")) {
+        loadSwfUrl(URL.createObjectURL(file));
+      } else {
+        alert("Please drop a valid .swf Flash file!");
+      }
+    });
+  </script>
+
+  <script src="cloak.js"></script>
+</body>
+</html>
