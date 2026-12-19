@@ -1,5 +1,4 @@
 (function () {
-  // Default settings
   const defaults = {
     cloakEnabled: false,
     title: "Google Drive",
@@ -7,10 +6,10 @@
     panicKey: "`",
     panicUrl: "https://google.com",
     proxyEnabled: true,
-    antiClose: false
+    antiClose: false,
+    barHidden: false
   };
 
-  // Load saved settings or fall back to defaults
   let settings = JSON.parse(localStorage.getItem("siteSettings")) || defaults;
   settings = { ...defaults, ...settings };
 
@@ -19,7 +18,6 @@
     applySettings();
   }
 
-  // Apply Title, Favicon, and Anti-Close
   function applySettings() {
     if (settings.cloakEnabled) {
       document.title = settings.title || defaults.title;
@@ -32,22 +30,18 @@
       link.href = settings.icon || defaults.icon;
     }
 
-    // Anti-Close warning
     window.onbeforeunload = settings.antiClose
       ? function () { return "Are you sure you want to leave?"; }
       : null;
   }
 
-  // Panic Key Listener
   window.addEventListener("keydown", function (e) {
-    // Ignore if user is currently typing inside an input box
     if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
     if (settings.panicKey && e.key.toLowerCase() === settings.panicKey.toLowerCase()) {
       window.location.replace(settings.panicUrl || "https://google.com");
     }
   });
 
-  // Open site inside an about:blank iframe
   window.openAboutBlank = function () {
     const win = window.open("about:blank", "_blank");
     if (!win) {
@@ -67,16 +61,13 @@
     doc.body.style.margin = "0";
     doc.body.appendChild(iframe);
 
-    // Redirect original tab to safe page
     window.location.replace(settings.panicUrl || "https://google.com");
   };
 
-  // Expose proxy state globally for index.js
   window.isProxyEnabled = function () {
     return settings.proxyEnabled;
   };
 
-  // Build the floating Settings Bar UI once the page loads
   window.addEventListener("DOMContentLoaded", function () {
     applySettings();
 
@@ -91,7 +82,7 @@
         }
         #cloak-header {
           display: flex; justify-content: space-between; align-items: center;
-          padding: 8px 16px; background: #09090b;
+          padding: 8px 16px; background: #09090b; flex-wrap: wrap; gap: 8px;
         }
         #cloak-controls {
           display: none; padding: 14px 16px; gap: 14px; flex-wrap: wrap;
@@ -112,17 +103,27 @@
         .c-btn.danger { background: #dc2626; }
         .c-btn.secondary { background: #3f3f46; }
         .c-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 6px 0; }
+        #cloak-restore-btn {
+          display: none; position: fixed; top: 10px; right: 10px; z-index: 99999;
+          background: #18181b; color: #fff; border: 1px solid #3f3f46;
+          padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 14px;
+          opacity: 0.75; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        #cloak-restore-btn:hover { opacity: 1; }
       </style>
+
+      <button id="cloak-restore-btn" title="Show Stealth Bar">⚙️</button>
 
       <div id="cloak-bar">
         <div id="cloak-header">
-          <div style="display:flex; align-items:center; gap:12px;">
+          <div style="display:flex; align-items:center; gap:10px;">
             <strong>⚙️ Stealth & Proxy Bar</strong>
-            <button class="c-btn secondary" id="toggle-drawer-btn">Open Settings ▼</button>
+            <button class="c-btn secondary" id="toggle-drawer-btn">Settings ▼</button>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <button class="c-btn" onclick="openAboutBlank()">🕵️ about:blank</button>
             <button class="c-btn danger" id="quick-panic-btn">🚨 Panic (${settings.panicKey})</button>
+            <button class="c-btn secondary" id="hide-bar-btn" title="Hide Bar">Hide ✕</button>
           </div>
         </div>
 
@@ -170,11 +171,41 @@
       </div>
     `;
 
-    // Push body content down slightly so the fixed bar doesn't cover your page
-    document.body.style.paddingTop = "48px";
     document.body.appendChild(wrapper);
 
-    // Populate current values into inputs
+    const bar = document.getElementById("cloak-bar");
+    const restoreBtn = document.getElementById("cloak-restore-btn");
+    const drawer = document.getElementById("cloak-controls");
+    const toggleBtn = document.getElementById("toggle-drawer-btn");
+
+    function updateBarVisibility() {
+      if (settings.barHidden) {
+        bar.style.display = "none";
+        restoreBtn.style.display = "block";
+        document.body.style.paddingTop = "0px";
+      } else {
+        bar.style.display = "block";
+        restoreBtn.style.display = "none";
+        document.body.style.paddingTop = "48px";
+      }
+    }
+
+    updateBarVisibility();
+
+    document.getElementById("hide-bar-btn").onclick = () => {
+      settings.barHidden = true;
+      drawer.classList.remove("open");
+      toggleBtn.textContent = "Settings ▼";
+      saveSettings();
+      updateBarVisibility();
+    };
+
+    restoreBtn.onclick = () => {
+      settings.barHidden = false;
+      saveSettings();
+      updateBarVisibility();
+    };
+
     document.getElementById("cfg-cloak").checked = settings.cloakEnabled;
     document.getElementById("cfg-proxy").checked = settings.proxyEnabled;
     document.getElementById("cfg-anticlose").checked = settings.antiClose;
@@ -183,15 +214,11 @@
     document.getElementById("cfg-panickey").value = settings.panicKey;
     document.getElementById("cfg-panicurl").value = settings.panicUrl;
 
-    // Toggle dropdown drawer
-    const drawer = document.getElementById("cloak-controls");
-    const toggleBtn = document.getElementById("toggle-drawer-btn");
     toggleBtn.onclick = () => {
       drawer.classList.toggle("open");
-      toggleBtn.textContent = drawer.classList.contains("open") ? "Close Settings ▲" : "Open Settings ▼";
+      toggleBtn.textContent = drawer.classList.contains("open") ? "Close ▲" : "Settings ▼";
     };
 
-    // Preset helper
     window.setPreset = function (title, icon) {
       document.getElementById("cfg-cloak").checked = true;
       document.getElementById("cfg-title").value = title;
@@ -199,12 +226,10 @@
       document.getElementById("cfg-save").click();
     };
 
-    // Quick Panic button
     document.getElementById("quick-panic-btn").onclick = () => {
       window.location.replace(settings.panicUrl || "https://google.com");
     };
 
-    // Save button handler
     document.getElementById("cfg-save").onclick = () => {
       settings.cloakEnabled = document.getElementById("cfg-cloak").checked;
       settings.proxyEnabled = document.getElementById("cfg-proxy").checked;
@@ -215,7 +240,7 @@
       settings.panicUrl = document.getElementById("cfg-panicurl").value;
       saveSettings();
       document.getElementById("quick-panic-btn").textContent = `🚨 Panic (${settings.panicKey || "None"})`;
-      if (!settings.cloakEnabled) location.reload(); // Restores original title/icon
-    };
-  });
+if (!settings.cloakEnabled) location.reload();
+};
+});
 })();
